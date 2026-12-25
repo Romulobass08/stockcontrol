@@ -1,5 +1,10 @@
 # StockControl
 
+## Demonstração pública
+
+Abra o [site publicado](https://stockcontrol-romulobass08.vercel.app/login) e escolha **Experimentar demonstração**. O botão cria uma sessão individual sem exigir cadastro ou senha. A demonstração oferece catálogo fictício separado do estoque operacional, com filtros, movimentos de exemplo e CSV em modo somente leitura.
+
+
 Controle de estoque com catálogo, categorias, fornecedores, entradas, expedições e inventário. A interface mostra saldo, custo total, alertas de mínimo, histórico e exportação CSV. Operadores registram movimentos. Usuários de consulta têm acesso somente à leitura.
 
 O saldo é resultado dos movimentos. A API não aceita saldo no cadastro ou na edição do produto. Os valores monetários são DECIMAL no MySQL. A API e a interface transportam custos como strings decimais.
