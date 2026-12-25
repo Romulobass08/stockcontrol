@@ -1,0 +1,26 @@
+{
+  "name": "StockControl",
+  "repository": "https://github.com/Romulobass08/stockcontrol",
+  "serviceName": "stockcontrol-api",
+  "schema": "stockcontrol",
+  "localPorts": {
+    "web": 5177,
+    "api": 3004,
+    "mysql": 3312
+  },
+  "tlsHost": "gateway01.us-west-2.prod.aws.tidbcloud.com",
+  "tlsPort": 4000,
+  "caFile": "C:/Projetos/Certificados/TiDB/isrgrootx1.pem",
+  "webSocket": false,
+  "migratorSuffix": "sc_migrator",
+  "apiSuffix": "sc_api",
+  "apiGrants": {
+    "TblUsuario": "SELECT, UPDATE",
+    "TblSessao": "SELECT, INSERT, UPDATE, DELETE",
+    "TblSessaoTokenAnterior": "SELECT, INSERT, UPDATE",
+    "TblCategoria": "SELECT, INSERT",
+    "TblFornecedor": "SELECT, INSERT",
+    "TblProduto": "SELECT, INSERT, UPDATE",
+    "TblMovimentacao": "SELECT, INSERT"
+  }
+}

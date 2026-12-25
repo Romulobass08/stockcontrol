@@ -1,0 +1,23 @@
+# StockControl
+
+Controle de estoque com catálogo, categorias, fornecedores, entradas, expedições e inventário. A interface mostra saldo, custo total, alertas de mínimo, histórico e exportação CSV. Operadores registram movimentos. Usuários de consulta têm acesso somente à leitura.
+
+O saldo é resultado dos movimentos. A API não aceita saldo no cadastro ou na edição do produto. Os valores monetários são DECIMAL no MySQL. A API e a interface transportam custos como strings decimais.
+
+![Captura real do painel de estoque](docs/capturas/estoque.png)
+
+## Executar localmente
+
+Instale as dependências com `npm ci`. Com Docker, Compose, OpenSSL e Node.js 24:
+
+```powershell
+& 'C:\Projetos\Portfolio2027\04-stockcontrol\scripts\Start-Local.ps1'
+```
+
+O site abre em [localhost:5177](http://localhost:5177). A API usa 3004 e o MySQL local 3312. O seed idempotente gera contas fictícias em `ACESSOS-TESTE.txt`, produtos, fornecedores, saldos abaixo do mínimo e movimentos auditados. Encerre apenas esta pilha com `docker compose down` no diretório do projeto.
+
+## Verificações e arquitetura
+
+Execute `npm test`, `npm run build`, `npm run build:web` e `npm run test:integration`. A integração usa MySQL local e verifica retirada concorrente com operadores distintos, saldo insuficiente, um único resultado por chave idempotente, autorização e reconciliação com o histórico.
+
+O backend Express usa sessões revogáveis herdadas do Starter e Zod na entrada. A API Express e o frontend React/Styled Components são compilados separadamente. A [publicação](docs/DEPLOYMENT.md) está preparada para planejamento, inspeção e verificação, sem ambiente remoto publicado. O [guia técnico](material-de-estudo/01-estoque.md) explica concorrência e integridade.
