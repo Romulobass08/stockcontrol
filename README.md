@@ -26,3 +26,7 @@ O site abre em [localhost:5177](http://localhost:5177). A API usa 3004 e o MySQL
 Execute `npm test`, `npm run build`, `npm run build:web` e `npm run test:integration`. A integração usa MySQL local e verifica retirada concorrente com operadores distintos, saldo insuficiente, um único resultado por chave idempotente, autorização e reconciliação com o histórico.
 
 O backend Express usa sessões revogáveis herdadas do Starter e Zod na entrada. A API Express e o frontend React/Styled Components são compilados separadamente. A [publicação](docs/DEPLOYMENT.md) está preparada para planejamento, inspeção e verificação, sem ambiente remoto publicado. O [guia técnico](material-de-estudo/01-estoque.md) explica concorrência e integridade.
+
+## Primeiro acesso à demonstração
+
+O formulário é exibido enquanto o ambiente é preparado. A disponibilidade da demonstração é confirmada pela API, com até seis tentativas de leitura após falha temporária. Use **Tentar novamente** se a espera se esgotar. Nenhuma operação de estoque é reenviada pelo mecanismo de recuperação.
