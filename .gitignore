@@ -17,3 +17,6 @@ ACESSOS-TESTE.txt
 *.p12
 *.pfx
 .npmrc
+
+.vercel
+.env*
