@@ -33,15 +33,25 @@ export function Input({ label, ...props }: InputHTMLAttributes<HTMLInputElement>
   return <Field>{label}<input {...props} /></Field>
 }
 
-const Notice = styled.p`
+const Notice = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding: 10px 12px;
+  border: 1px solid #C98B99;
+  svg { flex-shrink: 0; margin-top: 3px; }
   border-radius: 8px;
   color: ${({ theme }) => theme.danger};
   background: ${({ theme }) => theme.dangerBg};
 `
 
 export function ErrorMessage({ children }: { children: ReactNode }) {
-  return <Notice role="alert">{children}</Notice>
+  return <Notice role="alert">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" /><path d="M12 8v5m0 3h.01" />
+    </svg>
+    <div><strong>Erro</strong><div>{children}</div></div>
+  </Notice>
 }
 
 export function Loading() {
@@ -54,7 +64,8 @@ const Dialog = styled.dialog`
   padding: 24px;
   max-width: min(420px, calc(100% - 32px));
   color: ${({ theme }) => theme.ink};
-  &::backdrop { background: #142b2799; }
+  &::backdrop { background: #0C0C0FBB; }
+  background: #27272A;
   p { margin: 12px 0 20px; }
 `
 

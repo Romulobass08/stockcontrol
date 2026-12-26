@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage, useAuth } from '../auth.js'
 import { Button, ErrorMessage, Modal } from '../components.js'
-import { Cards, Form, Layout, Neutral, Panel, Row, Stat, StockRow } from './Inventory.styles.js'
+import { Cards, Form, Layout, LowStock, Neutral, Panel, Row, Stat, StockRow } from './Inventory.styles.js'
 
 type Item = { id: number; sku: string; nome: string; categoria: string; fornecedor: string | null;
   categoriaId: number; fornecedorId: number | null; saldo: number; minimo: number; custo: string; ativo: number }
@@ -153,7 +153,15 @@ export function Inventory() {
       {!loading && items.length === 0 && <p>Nenhum produto encontrado.</p>}
       {items.map(item => <StockRow key={item.id}>
         <div><strong>{item.nome}</strong><p>{item.sku} · {item.categoria}{item.fornecedor && ' · ' + item.fornecedor}</p></div>
-        <p>Saldo {item.saldo} · Mínimo {item.minimo}{item.saldo <= item.minimo && ' · Alerta'}</p>
+        <div>
+            <p>Saldo {item.saldo} · Mínimo {item.minimo}</p>
+            {item.saldo <= item.minimo && <LowStock>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3 2 20h20zM12 9v4m0 3h.01" />
+              </svg>
+              Estoque no mínimo ou abaixo
+            </LowStock>}
+          </div>
         {operator && <Row>
           <Neutral onClick={() => open('produto', item)}>Editar</Neutral>
           <Button disabled={!item.ativo} onClick={() => open('mover', item)}>Registrar movimento</Button>

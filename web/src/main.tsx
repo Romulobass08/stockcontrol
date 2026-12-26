@@ -17,7 +17,8 @@ const Header = styled.header`
   padding: 18px clamp(18px, 5vw, 72px);
   background: ${({ theme }) => theme.dark};
   color: white;
-  a { color: white; font-weight: 650; text-decoration: none; }
+  border-bottom: 2px solid #E11D48;
+  a { color: #FAFAFA; font-weight: 650; text-decoration: none; }
 `
 
 const Main = styled.main`
@@ -47,7 +48,7 @@ const Card = styled.section`
 const Intro = styled(Card)`
   flex: 1 1 265px;
   justify-content: center;
-  color: ${({ theme }) => theme.dark};
+  color: ({ theme }) => theme.ink;
   background: ${({ theme }) => theme.accent};
   h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; }
 `
