@@ -1,10 +1,12 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Download, Plus, Search } from 'lucide-react'
 import { movementLabel, formatMoney } from './stock-format.js'
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, errorMessage, useAuth } from '../auth.js'
+import { useContext, useEffect, useState, type FormEvent } from 'react'
+import { api, AuthContext, errorMessage } from '../auth.js'
 import { Button, ErrorMessage, Modal } from '../components.js'
 import { Badge, Form, Layout, Neutral, PageHeading, Panel, Row, TableWrap } from './Inventory.styles.js'
+
+import { StockDemoContext } from './StockDemo.js'
 
 type Item = { id: number; sku: string; nome: string; categoria: string; fornecedor: string | null;
   categoriaId: number; fornecedorId: number | null; saldo: number; minimo: number; custo: string; ativo: number }
@@ -14,13 +16,15 @@ type Dialog = 'produto' | 'mover' | 'categoria' | 'fornecedor'
 const initialFilters = { busca: '', categoria: '', fornecedor: '', baixo: '' }
 
 export function Inventory() {
-  const auth = useAuth()
+  const auth = useContext(AuthContext)
+  const demo = useContext(StockDemoContext)
+  const base = demo ? '/demo' : '/dashboard'
   const { section } = useParams()
   const catalogSection = section === 'categorias' || section === 'fornecedores'
   const alerts = section === 'alertas'
   const products = section === 'produtos' || alerts
   const movements = section === 'movimentacoes'
-  const operator = auth.user?.papel === 'admin'
+  const operator = auth?.user?.papel === 'admin'
   const [categories, setCategories] = useState<Option[]>([])
   const [suppliers, setSuppliers] = useState<Option[]>([])
   const [items, setItems] = useState<Item[]>([])
@@ -40,15 +44,16 @@ export function Inventory() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [selected, setSelected] = useState<Item | null>(null)
   const [movementKey, setMovementKey] = useState('')
-  const headers = { Authorization: 'Bearer ' + auth.token }
+  const headers = { Authorization: 'Bearer ' + auth?.token }
 
   async function get<T>(path: string, signal: AbortSignal, params?: object) {
+    if (demo) return demo.read(path, params) as T
     const reply = await api.get<{ resultado: T[] }>('/estoque/' + path, { headers, signal, params })
     return reply.data.resultado[0]
   }
 
   useEffect(() => {
-    if (!auth.token) return
+    if (!demo && !auth?.token) return
     const controller = new AbortController()
     setCatalogLoading(true)
     get<{ categorias: Option[]; fornecedores: Option[] }>('catalogo', controller.signal)
@@ -56,10 +61,10 @@ export function Inventory() {
       .catch(failure => { if (!controller.signal.aborted) setError(errorMessage(failure)) })
       .finally(() => { if (!controller.signal.aborted) setCatalogLoading(false) })
     return () => controller.abort()
-  }, [auth.token, revision])
+  }, [auth?.token, demo, revision])
 
   useEffect(() => {
-    if (!auth.token || !products) return
+    if ((!demo && !auth?.token) || !products) return
     const controller = new AbortController()
     setLoading(true)
     const params = { pagina: page, ...Object.fromEntries(Object.entries(filter).filter(([, value]) => value)),
@@ -69,10 +74,10 @@ export function Inventory() {
     }).catch(failure => { if (!controller.signal.aborted) { setItems([]); setMore(false); setError(errorMessage(failure)) } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [auth.token, revision, filter, page, products, alerts])
+  }, [auth?.token, demo, revision, filter, page, products, alerts])
 
   useEffect(() => {
-    if (!auth.token || !movements) return
+    if ((!demo && !auth?.token) || !movements) return
     const controller = new AbortController()
     setHistoryLoading(true)
     get<{ movimentos: Movement[]; temMais: boolean }>('movimentos', controller.signal, { pagina: historyPage })
@@ -80,7 +85,7 @@ export function Inventory() {
       .catch(failure => { if (!controller.signal.aborted) { setHistory([]); setMoreHistory(false); setError(errorMessage(failure)) } })
       .finally(() => { if (!controller.signal.aborted) setHistoryLoading(false) })
     return () => controller.abort()
-  }, [auth.token, revision, historyPage, movements])
+  }, [auth?.token, demo, revision, historyPage, movements])
 
   function open(next: Dialog, item?: Item) {
     setError('')
@@ -102,7 +107,8 @@ export function Inventory() {
             fornecedorId: Number(values.get('fornecedorId')) || null, minimo: Number(values.get('minimo')),
             custo: String(values.get('custo')).replace(',', '.'), ativo: values.has('ativo') } })
       } else if (dialog === 'mover' && selected) {
-        await api.post('/estoque/produtos/' + selected.id + '/movimentos', {
+        if (demo) demo.move(selected.id, String(values.get('tipo')), Number(values.get('quantidade')), String(values.get('motivo')))
+        else await api.post('/estoque/produtos/' + selected.id + '/movimentos', {
           chave: movementKey, tipo: values.get('tipo'), quantidade: Number(values.get('quantidade')), motivo: values.get('motivo'),
         }, { headers })
       } else if (dialog === 'categoria' || dialog === 'fornecedor') {
@@ -112,7 +118,7 @@ export function Inventory() {
       setNotice('Alteração registrada.')
       setDialog(null)
       setRevision(previous => previous + 1)
-    } catch (failure) { setError(errorMessage(failure)) }
+    } catch (failure) { setError(demo && failure instanceof Error ? failure.message : errorMessage(failure)) }
     finally { setBusy(false) }
   }
 
@@ -130,7 +136,7 @@ export function Inventory() {
     setFilter(previous => ({ ...previous, [key]: value })); setPage(1)
   }
 
-  if (!products && !movements && !catalogSection) return <Navigate to="/dashboard" replace />
+  if (!products && !movements && !catalogSection) return <Navigate to={base} replace />
   const category = section === 'categorias'
   const options = category ? categories : suppliers
   let title = 'Produtos'
@@ -145,11 +151,11 @@ export function Inventory() {
   return <Layout>
     <PageHeading><div><h1>{title}</h1><p>{detail}</p></div>
       <Row>
-        {products && !alerts && <Neutral onClick={() => void download()}><Download size={14} /> Exportar CSV</Neutral>}
+        {!demo && products && !alerts && <Neutral onClick={() => void download()}><Download size={14} /> Exportar CSV</Neutral>}
         {operator && products && !alerts && <Button onClick={() => open('produto')}><Plus size={15} /> Novo produto</Button>}
         {operator && catalogSection && <Button onClick={() => open(category ? 'categoria' : 'fornecedor')}>
           <Plus size={15} /> {category ? 'Nova categoria' : 'Novo fornecedor'}</Button>}
-        {operator && movements && <Link to="/dashboard/produtos">Selecionar produto para movimentar</Link>}
+        {operator && movements && <Link to={base + "/produtos"}>Selecionar produto para movimentar</Link>}
       </Row>
     </PageHeading>
     {notice && <Badge role="status" $tone="positive">{notice}</Badge>}
@@ -170,7 +176,7 @@ export function Inventory() {
       {!loading && !items.length && !error && <p>Nenhum produto encontrado.</p>}
       {!loading && items.length > 0 && <TableWrap><table aria-label={title}>
         <thead><tr><th>Produto</th><th>Categoria / fornecedor</th><th className="number">Saldo / mínimo</th>
-          <th className="number">Custo unitário</th><th>Disponibilidade</th>{operator && <th>Ações</th>}</tr></thead>
+          <th className="number">Custo unitário</th><th>Disponibilidade</th>{(operator || demo) && <th>Ações</th>}</tr></thead>
         <tbody>{items.map(item => <tr key={item.id}>
           <td><div><strong>{item.nome}</strong><small>{item.sku}</small></div></td>
           <td data-label="Categoria / fornecedor"><div>{item.categoria}<small>{item.fornecedor || 'Sem fornecedor'}</small></div></td>
@@ -179,7 +185,7 @@ export function Inventory() {
           <td data-label="Disponibilidade"><Badge $tone={!item.ativo || item.saldo === 0 ? 'negative' : item.saldo <= item.minimo ? 'warning' : 'positive'}>
             {!item.ativo ? 'Inativo' : item.saldo === 0 ? 'Esgotado' : item.saldo <= item.minimo ? 'Estoque baixo' : 'Disponível'}
           </Badge></td>
-          {operator && <td data-label="Ações"><Row><Neutral onClick={() => open('produto', item)}>Editar</Neutral>
+          {(operator || demo) && <td data-label="Ações"><Row>{operator && <Neutral onClick={() => open('produto', item)}>Editar</Neutral>}
             <Neutral disabled={!item.ativo} onClick={() => open('mover', item)}>Movimentar</Neutral></Row></td>}
         </tr>)}</tbody>
       </table></TableWrap>}

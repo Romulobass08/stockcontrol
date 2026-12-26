@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useContext, useState, type ReactNode } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, ArrowLeftRight, Boxes, CircleHelp, LayoutDashboard, LogOut, Package, PanelLeft, Tags, TriangleAlert, Truck, X } from 'lucide-react'
 import { styled } from 'styled-components'
-import { useAuth } from './auth.js'
+import { AuthContext } from './auth.js'
 
 export const sections = [
   { path: '', label: 'Visão geral', icon: LayoutDashboard },
@@ -67,13 +67,14 @@ export const IconButton = styled.button`
   &:hover { background: #343b4a; }
 `
 
-export function Workspace({ signOut }: { signOut: () => void }) {
-  const { user } = useAuth()
+export function Workspace({ signOut, local = false, banner }: { signOut?: () => void; local?: boolean; banner?: ReactNode }) {
+  const user = useContext(AuthContext)?.user
+  const base = local ? '/demo' : '/dashboard'
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [open, setOpen] = useState(false)
-  const section = sections.find(item => location.pathname === ('/dashboard/' + item.path).replace(/\/$/, '')) ?? sections[0]
-  const demo = user?.email === 'demo@stockcontrol.example.test'
+  const section = sections.find(item => location.pathname === (base + '/' + item.path).replace(/\/$/, '')) ?? sections[0]
+  const demo = local || user?.email === 'demo@stockcontrol.example.test'
 
   return <Shell data-collapsed={collapsed} data-open={open} onKeyDown={event => { if (event.key === 'Escape') setOpen(false) }}>
     <aside id="workspace-nav">
@@ -81,7 +82,7 @@ export function Workspace({ signOut }: { signOut: () => void }) {
       <IconButton className="mobile-close" title="Fechar navegação" aria-label="Fechar navegação" onClick={() => setOpen(false)}><X size={18} /></IconButton>
       <nav aria-label="Navegação principal">
         {sections.map(({ path, label, icon: Icon }) => <NavLink key={path} end={!path} title={label} aria-label={label}
-          to={path ? '/dashboard/' + path : '/dashboard'} onClick={() => setOpen(false)}><Icon size={18} /><span>{label}</span></NavLink>)}
+          to={path ? base + '/' + path : base} onClick={() => setOpen(false)}><Icon size={18} /><span>{label}</span></NavLink>)}
       </nav>
       <div className="rail-note"><Activity size={17} aria-hidden="true" /><span>{demo ? 'Demonstração' : 'Operação de estoque'}</span></div>
     </aside>
@@ -95,12 +96,12 @@ export function Workspace({ signOut }: { signOut: () => void }) {
           <span>{section.label}</span>
         </div>
         <div className="account">
-          <div>{user?.nome}<small>{demo ? 'Somente leitura' : user?.papel === 'admin' ? 'Operador' : 'Consulta'}</small></div>
+          <div>{user?.nome}<small>{demo ? 'Dados fictícios' : user?.papel === 'admin' ? 'Operador' : 'Consulta'}</small></div>
           <span className="avatar" aria-label={user?.nome}>{user?.nome.slice(0, 1).toUpperCase()}</span>
-          <IconButton title="Sair" aria-label="Sair" onClick={signOut}><LogOut size={17} /></IconButton>
+          {local ? <Link to="/login">Acesso operacional</Link> : <IconButton title="Sair" aria-label="Sair" onClick={signOut}><LogOut size={17} /></IconButton>}
         </div>
       </header>
-      <main className="content"><Outlet /></main>
+      <main className="content">{banner}<Outlet /></main>
     </div>
   </Shell>
 }

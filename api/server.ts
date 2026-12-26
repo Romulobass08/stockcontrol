@@ -49,7 +49,8 @@ const app = createApp(mysqlStore(pool), {
   secret: env.JWT_SECRET,
   origins: production ? [webOrigin] : [webOrigin, appOrigin],
   secureCookie: env.COOKIE_SECURE === 'true',
-  registrationEnabled: !production,
+  registrationEnabled: false,
+  demoEnabled: false,
   stock: stockRouter(pool, dbConfig.data.DB_PROFILE === 'local'),
   checkDemo: dbConfig.data.DB_PROFILE === 'local' ? () => loadLocalDemo(pool) : undefined,
 })

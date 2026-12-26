@@ -33,7 +33,8 @@ const Process = styled(Row)`
   > span { display: flex; align-items: center; gap: 8px; background: #262c39; padding: 8px 11px; border-radius: 7px; }
 `
 
-export function Guide() {
+export function Guide({ local = false }: { local?: boolean }) {
+  const base = local ? '/demo' : '/dashboard'
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
   useEffect(() => {
@@ -99,8 +100,8 @@ export function Guide() {
     {params.get('tour') === '1' && <Modal title={step.title} close={closeTour}>
       <Badge>Etapa {stepIndex + 1} de {steps.length}</Badge>
       <p><StepIcon size={18} aria-hidden="true" /> {step.text}</p>
-      <p>{step.path.startsWith('#') ? <Link to={{ pathname: "/dashboard/como-funciona", hash: step.path }}>Ir para a seção</Link> :
-        <Link to={step.path}>Ver no sistema</Link>}</p>
+      <p>{step.path.startsWith('#') ? <Link to={{ pathname: base + "/como-funciona", hash: step.path }}>Ir para a seção</Link> :
+        <Link to={step.path.replace("/dashboard", base)}>Ver no sistema</Link>}</p>
       <Row><Neutral onClick={closeTour}>Fechar</Neutral>
         <Neutral disabled={stepIndex === 0} onClick={() => setStepIndex(index => index - 1)}>Anterior</Neutral>
         <Button onClick={() => stepIndex === steps.length - 1 ? closeTour() : setStepIndex(index => index + 1)}>

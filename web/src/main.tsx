@@ -1,8 +1,7 @@
+import { StockDemo } from './pages/StockDemo.js'
 import { Brand, Workspace } from './Workspace.js'
 import { Dashboard } from './pages/Dashboard.js'
 import { Guide } from './pages/Guide.js'
-import { DemoAccess } from './DemoAccess.js'
-import { isTemporaryReadError } from './demo-read.js'
 import { Inventory } from './pages/Inventory.js'
 import { useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -68,7 +67,6 @@ const Form = styled.form`
   gap: 15px;
 `
 
-const Muted = styled.p`color: ${({ theme }) => theme.muted};`
 function SessionStatus() {
   const auth = useAuth()
   const [retrying, setRetrying] = useState(false)
@@ -85,15 +83,12 @@ function SessionStatus() {
   )
 }
 
-const showSignup = import.meta.env.MODE !== 'vercel'
 
-function AccessForm({ signup = false }: { signup?: boolean }) {
+function AccessForm() {
   const auth = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [demoRetry, setDemoRetry] = useState(0)
   if (auth.user) return <Navigate to="/dashboard" replace />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -108,13 +103,8 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
     setBusy(true)
     setError('')
     try {
-      if (signup) {
-        await auth.register({ ...credentials, nome: String(fields.get('nome')) })
-        navigate('/login', { replace: true, state: { registered: true } })
-      } else {
-        await auth.login(credentials)
-        navigate('/dashboard', { replace: true })
-      }
+      await auth.login(credentials)
+      navigate('/dashboard', { replace: true })
     } catch (failure) {
       setError(errorMessage(failure))
     } finally {
@@ -129,29 +119,15 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
         <p>Acompanhe o catálogo, planeje reposições e consulte o histórico de movimentações.</p>
       </Intro>
       <FormCard>
-        <h1>{signup ? 'Criar conta' : 'Entrar'}</h1>
-        {!signup && location.state?.registered && <p role="status">Conta criada. Entre para continuar.</p>}
+        <h1>Entrar</h1>
         {error && <ErrorMessage>{error}</ErrorMessage>}
         <Form onSubmit={submit} aria-busy={busy}>
-          {signup && <Input label="Nome" name="nome" autoComplete="name" minLength={2} maxLength={100} required />}
           <Input label="E-mail" name="email" type="email" autoComplete="email" maxLength={254} required />
-          <Input label="Senha" name="senha" type="password" autoComplete={signup ? 'new-password' : 'current-password'}
-            minLength={12} maxLength={72} required aria-describedby={signup ? 'password-help' : undefined} />
-          {signup && <Muted id="password-help">Use pelo menos 12 caracteres e até 72 bytes.</Muted>}
-          <Button type="submit" disabled={busy || auth.loading}>{busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'}</Button>
+          <Input label="Senha" name="senha" type="password" autoComplete="current-password"
+            minLength={12} maxLength={72} required />
+          <Button type="submit" disabled={busy || auth.loading}>{busy ? 'Aguarde…' : 'Entrar'}</Button>
         </Form>
-    {!signup && <DemoAccess api={api} Button={Button} disabled={busy || auth.loading} recover={demoRetry} enter={async () => {
-      setBusy(true)
-      setError('')
-      try { await auth.demo() }
-      catch (failure) {
-        if (isTemporaryReadError(failure)) setDemoRetry(value => value + 1)
-        else setError(errorMessage(failure))
-      }
-      finally { setBusy(false) }
-    }} />}
-        {signup && <p>Já tem conta? <Link to="/login">Entrar</Link></p>}
-        {!signup && showSignup && <p>Primeiro acesso? <Link to="/cadastro">Criar conta</Link></p>}
+    <p><Link to="/demo">Experimentar demonstração</Link></p>
       </FormCard>
     </AuthLayout>
   )
@@ -196,12 +172,16 @@ function App() {
     <ThemeProvider theme={theme}>
       <GlobalStyle />
       <BrowserRouter>
-        <AuthProvider>
           <Routes>
+            <Route path="/" element={<Navigate to="/demo" replace />} />
+            <Route path="/demo" element={<StockDemo />}>
+              <Route index element={<Dashboard />} />
+              <Route path="como-funciona" element={<Guide local />} />
+              <Route path=":section" element={<InventoryRoute />} />
+            </Route>
+            <Route element={<AuthProvider><Outlet /></AuthProvider>}>
             <Route element={<AccessLayout />}>
-              <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<AccessForm key="login" />} />
-              <Route path="/cadastro" element={showSignup ? <AccessForm key="signup" signup /> : <Navigate to="/login" replace />} />
               <Route path="*" element={<Card><h1>Página não encontrada</h1><Link to="/">Voltar ao início</Link></Card>} />
             </Route>
             <Route element={<ProtectedRoute />}>
@@ -211,8 +191,8 @@ function App() {
                 <Route path=":section" element={<InventoryRoute />} />
               </Route>
             </Route>
+            </Route>
           </Routes>
-        </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   )
