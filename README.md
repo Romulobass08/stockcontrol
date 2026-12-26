@@ -30,3 +30,9 @@ O backend Express usa sessões revogáveis herdadas do Starter e Zod na entrada.
 ## Primeiro acesso à demonstração
 
 O formulário é exibido enquanto o ambiente é preparado. A disponibilidade da demonstração é confirmada pela API, com até seis tentativas de leitura após falha temporária. Use **Tentar novamente** se a espera se esgotar. Nenhuma operação de estoque é reenviada pelo mecanismo de recuperação.
+
+## Vitrine local ampliada
+
+Na demonstração, 100 produtos, dez categorias, 15 fornecedores e 300 movimentos formam um catálogo isolado. Entradas e saídas passam pela mesma função de cálculo de saldo da operação. O catálogo não grava essas simulações no estoque. O seed local cria somente a identidade reservada para acesso à vitrine, além dos registros operacionais fictícios já previstos no seed de desenvolvimento.
+
+O inicializador consolidado está em [Start-PortfolioLocal.ps1](../documentacao/Start-PortfolioLocal.ps1).

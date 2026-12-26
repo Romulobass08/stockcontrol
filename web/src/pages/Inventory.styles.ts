@@ -45,3 +45,16 @@ export const LowStock = styled.span`
   font-weight: 650;
   svg { flex-shrink: 0; }
 `
+export const Logistics = styled.div`
+  display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start;
+  .catalog { flex:3 1 560px; }
+  .dispatch { flex:1 1 320px; }
+  .product { display:flex; align-items:center; gap:8px; }
+  .product svg { flex:none; color:#FDA4AF; }
+  .product p { color:#C7C7CF; font-size:.8rem; }
+  .level { font-size:.82rem; }
+  .level strong { font-variant-numeric:tabular-nums; }
+  .empty-stock { display:block; color:#FFD1D9; font-weight:700; }
+  .movement-bar { display:flex; flex-direction:column; color:#FDA4AF; font-size:.85rem; }
+  meter { width:100%; height:15px; }
+`

@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage, useAuth } from '../auth.js'
 import { Button, ErrorMessage, Modal } from '../components.js'
-import { Cards, Form, Layout, LowStock, Neutral, Panel, Row, Stat, StockRow } from './Inventory.styles.js'
+import { Cards, Form, Layout, Logistics, LowStock, Neutral, Panel, Row, Stat, StockRow } from './Inventory.styles.js'
 
 type Item = { id: number; sku: string; nome: string; categoria: string; fornecedor: string | null;
   categoriaId: number; fornecedorId: number | null; saldo: number; minimo: number; custo: string; ativo: number }
 type Option = { id: number; nome: string }
 type Summary = { produtos: number; unidades: string; alertas: number; valor: string }
-type Movement = { id: number; produto: string; operador: string; tipo: string; saldoAnterior: number; saldoPosterior: number; motivo: string }
+type Movement = { quantidade?: number; criadaEm?: string; id: number; produto: string; operador: string; tipo: string; saldoAnterior: number; saldoPosterior: number; motivo: string }
 type Dialog = 'produto' | 'mover' | 'categoria' | 'fornecedor' | 'sair'
 const initialFilters = { busca: '', categoria: '', fornecedor: '', baixo: '' }
 
@@ -135,8 +135,8 @@ export function Inventory() {
     </Cards>}
     {notice && <p role="status">{notice}</p>}
     {error && !dialog && <ErrorMessage>{error}</ErrorMessage>}
-    <Panel>
-      <Row><h2>Produtos</h2>{operator && <><Button onClick={() => open('produto')}>Novo produto</Button>
+    <Logistics><Panel className="catalog">
+      <Row><h2>Catálogo do armazém</h2>{operator && <><Button onClick={() => open('produto')}>Novo produto</Button>
         <Neutral onClick={() => open('categoria')}>Nova categoria</Neutral>
         <Neutral onClick={() => open('fornecedor')}>Novo fornecedor</Neutral></>}
         <Neutral onClick={() => void download()}>Exportar CSV</Neutral>
@@ -152,9 +152,9 @@ export function Inventory() {
       {loading && <p role="status">Carregando produtos…</p>}
       {!loading && items.length === 0 && <p>Nenhum produto encontrado.</p>}
       {items.map(item => <StockRow key={item.id}>
-        <div><strong>{item.nome}</strong><p>{item.sku} · {item.categoria}{item.fornecedor && ' · ' + item.fornecedor}</p></div>
+        <div className="product"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m12 3 8 4v10l-8 4-8-4V7zm-8 4 8 4 8-4m-8 4v10" /></svg><div><strong>{item.nome}</strong><p>{item.sku} · {item.categoria}{item.fornecedor && ' · ' + item.fornecedor}</p></div></div>
         <div>
-            <p>Saldo {item.saldo} · Mínimo {item.minimo}</p>
+            <p className="level"><strong>{item.saldo}</strong> em estoque · mínimo {item.minimo}</p>{item.saldo === 0 && <span className="empty-stock">Esgotado</span>}
             {item.saldo <= item.minimo && <LowStock>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 3 2 20h20zM12 9v4m0 3h.01" />
@@ -170,14 +170,21 @@ export function Inventory() {
       <Row><Neutral disabled={page <= 1} onClick={() => setPage(previous => previous - 1)}>Anterior</Neutral>
         <span>Página {page}</span><Neutral disabled={!more} onClick={() => setPage(previous => previous + 1)}>Próxima</Neutral></Row>
     </Panel>
-    <Panel>
-      <h2>Histórico de movimentações</h2>
+    <Panel className="dispatch">
+      <h2>Fluxo de movimentações</h2><p>Unidades na página atual do histórico.</p>
+      {(['entrada', 'saida'] as const).map(type => {
+        const quantity = (row: Movement) => Number(row.quantidade ?? Math.abs(row.saldoPosterior - row.saldoAnterior))
+        const volume = history.filter(row => row.tipo === type).reduce((sum, row) => sum + quantity(row), 0)
+        const max = Math.max(1, history.reduce((sum, row) => sum + quantity(row), 0))
+        return <label className="movement-bar" key={type}>{type === 'entrada' ? 'Entradas' : 'Saídas'} · {volume}<meter min={0} max={max} value={volume} /></label>
+      })}
+      <h3>Histórico de movimentações</h3>
       {!history.length && <p>Nenhuma movimentação registrada.</p>}
       {history.map(item => <StockRow key={item.id}><strong>{item.produto}</strong>
         <span>{item.tipo} · {item.saldoAnterior} → {item.saldoPosterior}</span><span>{item.operador} · {item.motivo}</span></StockRow>)}
       <Row><Neutral disabled={historyPage <= 1} onClick={() => setHistoryPage(previous => previous - 1)}>Anterior</Neutral>
         <span>Página {historyPage}</span><Neutral disabled={!moreHistory} onClick={() => setHistoryPage(previous => previous + 1)}>Próxima</Neutral></Row>
-    </Panel>
+    </Panel></Logistics>
     {dialog && <Modal title={dialog === 'mover' ? 'Registrar movimento' : dialog === 'sair' ? 'Encerrar sessão?' : 'Cadastro de ' + dialog}
       close={() => { if (!busy) setDialog(null) }}>
       {error && <ErrorMessage>{error}</ErrorMessage>}

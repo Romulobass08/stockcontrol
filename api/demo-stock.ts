@@ -1,34 +1,69 @@
-// A vitrine pública usa dados próprios para nunca consultar o estoque operacional.
-const categorias = [{ id: 1, nome: 'Embalagens' }, { id: 2, nome: 'Ferramentas' }, { id: 3, nome: 'Papelaria' }]
-const fornecedores = [{ id: 1, nome: 'Suprimentos Cedro', contato: '' }, { id: 2, nome: 'Distribuidora Nascente', contato: '' }]
-export const demoCatalog = { categorias, fornecedores }
+import { nextBalance } from './inventory.js'
 
-const items = [
-  [1, 'DEMO-101', 'Caixa de papelão média', 1, 1, 23, 5, 475],
-  [2, 'DEMO-102', 'Envelope reciclado', 1, 1, 3, 8, 125],
-  [3, 'DEMO-201', 'Estilete retrátil', 2, 2, 15, 4, 890],
-  [4, 'DEMO-202', 'Fita métrica 3 m', 2, 2, 2, 3, 1210],
-  [5, 'DEMO-301', 'Caderno de inventário', 3, 1, 17, 5, 1050],
-] as const
+// O catálogo fictício é independente do estoque operacional.
+const families = [
+  ['Embalagens', 'Caixa reforçada', 'Envelope reciclado', 'Filme de proteção'],
+  ['Ferramentas', 'Chave combinada', 'Estilete retrátil', 'Fita métrica'],
+  ['Papelaria', 'Bloco de inventário', 'Prancheta', 'Caneta para expedição'],
+  ['Segurança', 'Luva de proteção', 'Óculos de segurança', 'Colete refletivo'],
+  ['Limpeza', 'Pano multiuso', 'Escova industrial', 'Dispenser'],
+  ['Organização', 'Caixa organizadora', 'Divisor de gaveta', 'Bandeja modular'],
+  ['Etiquetagem', 'Rolo térmico', 'Etiqueta adesiva', 'Ribbon'],
+  ['Expedição', 'Lacre numerado', 'Cinta de carga', 'Protetor de quina'],
+  ['Manutenção', 'Lubrificante técnico', 'Abraçadeira', 'Kit de vedação'],
+  ['Informática', 'Cabo de rede', 'Adaptador USB', 'Suporte de terminal'],
+]
+const suppliers = ['Cedro', 'Nascente', 'Aurora', 'Ipê', 'Vale', 'Sabiá', 'Farol', 'Candeia', 'Brisa', 'Lagoa', 'Horizonte', 'Pedreira', 'Vereda', 'Nuvem', 'Pontal']
+const categorias = families.map(([nome], index) => ({ id: index + 1, nome }))
+const fornecedores = suppliers.map((nome, index) => ({ id: index + 1, nome: 'Distribuidora ' + nome, contato: '' }))
+export const demoCatalog = { categorias, fornecedores }
 
 function decimal(cents: number) {
   return Math.trunc(cents / 100) + '.' + String(cents % 100).padStart(2, '0')
 }
 
-export const demoProducts = items.map(([id, sku, nome, categoriaId, fornecedorId, saldo, minimo, cents]) => ({
-  id, sku, nome, categoriaId, fornecedorId, saldo, minimo, custo: decimal(cents), ativo: 1,
-  categoria: categorias[categoriaId - 1].nome, fornecedor: fornecedores[fornecedorId - 1].nome,
-}))
+const categoriesCount = categorias.length
+const inventory = Array.from({ length: 100 }, (_, index) => {
+  const id = index + 1
+  const category = index % categoriesCount
+  const supplier = index % fornecedores.length
+  const variation = Math.floor(index / categoriesCount)
+  const nome = families[category][1 + variation % 3] + ' · Série ' + (variation + 1)
+  const minimo = 5 + index % 12
+  const initial = 20 + index % 50
+  const restock = 8 + index % 20
+  const saldo = index % 8 === 0 ? 0 : index % 5 === 0 ? minimo - 2 : minimo + 6 + index % 15
+  const cents = 175 + index * 131
+  const operations = [
+    { tipo: 'entrada', quantidade: initial, motivo: 'Recebimento de compra' },
+    { tipo: 'entrada', quantidade: restock, motivo: 'Reposição do centro de distribuição' },
+    { tipo: 'saida', quantidade: initial + restock - saldo, motivo: 'Expedição de pedido' },
+  ] as const
+  let balance = 0
+  const movements = operations.map(({ tipo, quantidade, motivo }, step) => {
+    const saldoAnterior = balance
+    balance = nextBalance(balance, tipo, quantidade)
+    return {
+      id: step * 100 + id, produtoId: id, produto: nome, operador: 'Equipe logística fictícia',
+      tipo, quantidade, saldoAnterior, saldoPosterior: balance, motivo,
+      criadaEm: new Date(Date.UTC(2026, 11, 1 + index % 19 + step * 3, 8, index)).toISOString(),
+    }
+  })
+  return {
+    cents, movements,
+    product: {
+      id, sku: 'DEP-' + String(id).padStart(3, '0'), nome, categoriaId: category + 1, fornecedorId: supplier + 1,
+      saldo: balance, minimo, custo: decimal(cents), ativo: 1,
+      categoria: categorias[category].nome, fornecedor: fornecedores[supplier].nome,
+    },
+  }
+})
 
-export const demoMovements = demoProducts.map(item => ({
-  id: item.id, produtoId: item.id, produto: item.nome, operador: 'Carga fictícia',
-  tipo: 'entrada', quantidade: item.saldo, saldoAnterior: 0, saldoPosterior: item.saldo,
-  motivo: 'Carga demonstrativa', criadaEm: '2026-12-25T12:00:00Z',
-}))
-
+export const demoProducts = inventory.map(item => item.product)
+export const demoMovements = inventory.flatMap(item => item.movements).sort((a, b) => b.criadaEm.localeCompare(a.criadaEm) || b.id - a.id)
 export const demoSummary = {
-  produtos: items.length,
+  produtos: demoProducts.length,
   unidades: String(demoProducts.reduce((total, item) => total + item.saldo, 0)),
   alertas: demoProducts.filter(item => item.saldo <= item.minimo).length,
-  valor: decimal(items.reduce((total, item) => total + item[5] * item[7], 0)),
+  valor: decimal(inventory.reduce((total, item) => total + item.product.saldo * item.cents, 0)),
 }

@@ -1,3 +1,4 @@
+import { seedDemoIdentity } from './seed-demo-identity.js'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -54,6 +55,7 @@ async function seed() {
       }
     }
     await seedStock(connection, users[1].email)
+    await seedDemoIdentity(connection, 'usuario')
     await connection.commit()
     console.log('Seed local concluído. Consulte ACESSOS-TESTE.txt.')
   } catch (error) {
