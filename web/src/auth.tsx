@@ -7,7 +7,7 @@ type Envelope<T> = { status: boolean; mensagem: string; resultado: T[] }
 type Credentials = { email: string; senha: string }
 
 export const api = axios.create({
-  baseURL: import.meta.env.MODE === 'vercel' ? '/api' : (import.meta.env.VITE_API_URL ?? 'http://localhost:3004/api'),
+  baseURL: import.meta.env.MODE === 'vercel' ? '/api' : (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:3004/api')),
   withCredentials: true,
   timeout: 10_000,
 })

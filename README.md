@@ -9,7 +9,9 @@ Controle de estoque com catálogo, categorias, fornecedores, entradas, expediç�
 
 O saldo é resultado dos movimentos. A API não aceita saldo no cadastro ou na edição do produto. Os valores monetários são DECIMAL no MySQL. A API e a interface transportam custos como strings decimais.
 
-![Captura real do painel de estoque](docs/capturas/estoque.png)
+![Captura real do painel de estoque](docs/capturas/dashboard-desktop.png)
+
+[Captura da versão mobile](docs/capturas/dashboard-mobile.png)
 
 ## Executar localmente
 
@@ -33,6 +35,10 @@ O formulário é exibido enquanto o ambiente é preparado. A disponibilidade da 
 
 ## Vitrine local ampliada
 
-Na demonstração, 100 produtos, dez categorias, 15 fornecedores e 300 movimentos formam um catálogo isolado. Entradas e saídas passam pela mesma função de cálculo de saldo da operação. O catálogo não grava essas simulações no estoque. O seed local cria somente a identidade reservada para acesso à vitrine, além dos registros operacionais fictícios já previstos no seed de desenvolvimento.
+Na demonstração, 100 produtos, dez categorias, 15 fornecedores e 300 movimentos formam um catálogo isolado. Entradas e saídas passam pela mesma função de cálculo de saldo da operação. O catálogo não grava essas simulações no estoque. O seed local grava esse catálogo fictício em `TblDemoLocal` no MySQL, separado das tabelas operacionais. A tabela é criada de forma aditiva, inclusive para volumes já inicializados. O seed preserva a identidade reservada, os acessos existentes e a data de referência da primeira carga. O endpoint de disponibilidade exige a identidade ativa e a carga local. No perfil TiDB, a demonstração continua usando o catálogo fictício do servidor.
+
+No Docker local, o Vite encaminha `/api` para o contêiner da API. O script de inicialização aguarda a saúde da API, executa o seed e verifica a disponibilidade da demonstração pela mesma porta usada pelo navegador.
+
+A **Visão geral** consolida saldo ativo, custo, reposição e movimentos; o fluxo conta apenas entradas e saídas dos últimos 30 dias UTC. Na demonstração, o período termina na data de referência da carga. Em **Como funciona**, a simulação registra retiradas em memória no navegador e pode ser reiniciada a qualquer momento.
 
 O inicializador consolidado está em [Start-PortfolioLocal.ps1](../documentacao/Start-PortfolioLocal.ps1).

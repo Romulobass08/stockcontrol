@@ -1,3 +1,6 @@
+import { Brand, Workspace } from './Workspace.js'
+import { Dashboard } from './pages/Dashboard.js'
+import { Guide } from './pages/Guide.js'
 import { DemoAccess } from './DemoAccess.js'
 import { isTemporaryReadError } from './demo-read.js'
 import { Inventory } from './pages/Inventory.js'
@@ -6,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { styled, ThemeProvider } from 'styled-components'
 import { api, AuthProvider, errorMessage, useAuth } from './auth.js'
-import { Button, ErrorMessage, Input, Loading } from './components.js'
+import { Button, ErrorMessage, Input, Loading, Modal } from './components.js'
 import { GlobalStyle, theme } from './theme.js'
 
 const Header = styled.header`
@@ -17,7 +20,7 @@ const Header = styled.header`
   padding: 18px clamp(18px, 5vw, 72px);
   background: ${({ theme }) => theme.dark};
   color: white;
-  border-bottom: 2px solid #E11D48;
+  border-bottom: 1px solid #343b4a;
   a { color: #FAFAFA; font-weight: 650; text-decoration: none; }
 `
 
@@ -48,7 +51,8 @@ const Card = styled.section`
 const Intro = styled(Card)`
   flex: 1 1 265px;
   justify-content: center;
-  color: ({ theme }) => theme.ink;
+  border-top: 3px solid #fb7185;
+  color: ${({ theme }) => theme.ink};
   background: ${({ theme }) => theme.accent};
   h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; }
 `
@@ -121,8 +125,8 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
   return (
     <AuthLayout>
       <Intro as="aside">
-        <h2>Ambiente de desenvolvimento</h2>
-        <p>Acesse o painel para conferir o perfil da sua conta local.</p>
+        <h2>Gestão de estoque</h2>
+        <p>Acompanhe o catálogo, planeje reposições e consulte o histórico de movimentações.</p>
       </Intro>
       <FormCard>
         <h1>{signup ? 'Criar conta' : 'Entrar'}</h1>
@@ -159,22 +163,55 @@ function ProtectedRoute() {
   return auth.user ? <Outlet /> : <Navigate to="/login" replace />
 }
 
+function WorkspaceRoute() {
+  const auth = useAuth()
+  const [signingOut, setSigningOut] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <>
+    <Workspace signOut={() => { setError(''); setSigningOut(true) }} />
+    {signingOut && <Modal title="Encerrar sessão?" close={() => { if (!busy) setSigningOut(false) }}>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <Button disabled={busy} onClick={async () => {
+        setBusy(true)
+        try { await auth.logout() }
+        catch (failure) { setError(errorMessage(failure)) }
+        finally { setBusy(false) }
+      }}>Confirmar saída</Button>
+    </Modal>}
+  </>
+}
+
+function AccessLayout() {
+  return <><Header><Link to="/" aria-label="StockControl"><Brand /></Link></Header><Main><Outlet /></Main></>
+}
+
+function InventoryRoute() {
+  const location = useLocation()
+  return <Inventory key={location.pathname} />
+}
+
 function App() {
   return (
     <ThemeProvider theme={theme}>
       <GlobalStyle />
       <BrowserRouter>
         <AuthProvider>
-          <Header><Link to="/">StockControl</Link></Header>
-          <Main>
-            <Routes>
+          <Routes>
+            <Route element={<AccessLayout />}>
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<AccessForm key="login" />} />
               <Route path="/cadastro" element={showSignup ? <AccessForm key="signup" signup /> : <Navigate to="/login" replace />} />
-              <Route element={<ProtectedRoute />}><Route path="/dashboard" element={<Inventory />} /></Route>
               <Route path="*" element={<Card><h1>Página não encontrada</h1><Link to="/">Voltar ao início</Link></Card>} />
-            </Routes>
-          </Main>
+            </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<WorkspaceRoute />}>
+                <Route index element={<Dashboard />} />
+                <Route path="como-funciona" element={<Guide />} />
+                <Route path=":section" element={<InventoryRoute />} />
+              </Route>
+            </Route>
+          </Routes>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

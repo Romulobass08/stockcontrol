@@ -22,13 +22,17 @@ function decimal(cents: number) {
   return Math.trunc(cents / 100) + '.' + String(cents % 100).padStart(2, '0')
 }
 
+const referenceDay = new Date()
+referenceDay.setUTCHours(8, 0, 0, 0)
+const variants = ['Compact', 'Reforçado', 'Flex', 'Oficina', 'Reserva', 'Longo', 'Profissional', 'Leve', 'Max', 'Essencial']
+
 const categoriesCount = categorias.length
 const inventory = Array.from({ length: 100 }, (_, index) => {
   const id = index + 1
   const category = index % categoriesCount
   const supplier = index % fornecedores.length
   const variation = Math.floor(index / categoriesCount)
-  const nome = families[category][1 + variation % 3] + ' · Série ' + (variation + 1)
+  const nome = families[category][1 + variation % 3] + ' ' + variants[variation]
   const minimo = 5 + index % 12
   const initial = 20 + index % 50
   const restock = 8 + index % 20
@@ -46,7 +50,7 @@ const inventory = Array.from({ length: 100 }, (_, index) => {
     return {
       id: step * 100 + id, produtoId: id, produto: nome, operador: 'Equipe logística fictícia',
       tipo, quantidade, saldoAnterior, saldoPosterior: balance, motivo,
-      criadaEm: new Date(Date.UTC(2026, 11, 1 + index % 19 + step * 3, 8, index)).toISOString(),
+      criadaEm: new Date(referenceDay.getTime() - (24 - index % 19 - step * 3) * 86_400_000 + index * 60_000).toISOString(),
     }
   })
   return {

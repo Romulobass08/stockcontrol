@@ -32,11 +32,53 @@ test('API local com MySQL autentica, renova, revoga e distingue os papéis do se
     const headers = { Authorization: `Bearer ${accessToken}` }
     const role = await fetch(`${base}/admin`, { headers, redirect: 'error', signal: AbortSignal.timeout(5000) })
     assert.equal(role.status, admin ? 200 : 403)
+    if (admin) {
+      const overview = await fetch(base + '/estoque/visao-geral', { headers })
+      assert.equal(overview.status, 200)
+      const { resultado: [totals] } = await overview.json()
+      assert.ok(totals.cadastrados >= 5)
+      assert.equal(totals.serie.length, 30)
+      assert.match(totals.valor, /^\d+\.\d{2}$/)
+    }
     const logout = await fetch(`${base}/auth/logout`, {
       method: 'POST', headers: { Origin: origin, Cookie: refreshedCookie }, redirect: 'error', signal: AbortSignal.timeout(5000),
     })
     assert.equal(logout.status, 200)
     const profile = await fetch(`${base}/me`, { headers, redirect: 'error', signal: AbortSignal.timeout(5000) })
     assert.equal(profile.status, 401)
+  }
+})
+
+test('proxy local abre a vitrine persistida e mantém estoque e escrita isolados', async () => {
+  const origin = 'http://localhost:5177'
+  const base = origin + '/api'
+  const availability = await fetch(base + '/auth/demo')
+  assert.equal(availability.status, 200)
+  assert.equal((await availability.json()).resultado[0].disponivel, true)
+  const session = await fetch(base + '/auth/demo', { method: 'POST', headers: { Origin: origin } })
+  assert.equal(session.status, 200)
+  const cookie = session.headers.get('set-cookie')?.split(';', 1)[0]
+  assert.ok(cookie)
+  const { resultado: [{ accessToken }] } = await session.json()
+  const headers = { Authorization: 'Bearer ' + accessToken, Origin: origin }
+  try {
+    const response = await fetch(base + '/estoque/visao-geral', { headers })
+    assert.equal(response.status, 200)
+    const { resultado: [dashboard] } = await response.json()
+    assert.equal(dashboard.cadastrados, 100)
+    assert.equal(dashboard.categorias.length, 10)
+    assert.equal(dashboard.serie.length, 30)
+    assert.ok(dashboard.serie.some((day: { entrada: number; saida: number }) => day.entrada > 0 && day.saida > 0))
+    assert.match(dashboard.valor, /^\d+\.\d{2}$/)
+    const catalog = await fetch(base + '/estoque/catalogo', { headers })
+    assert.equal((await catalog.json()).resultado[0].fornecedores.length, 15)
+    const write = await fetch(base + '/estoque/produtos/1/movimentos', { method: 'POST', headers })
+    assert.equal(write.status, 403)
+    const csv = await fetch(base + '/estoque/relatorio.csv', { headers })
+    assert.equal(csv.status, 200)
+    assert.equal((await csv.text()).trim().split(/\r?\n/).length, 101)
+  } finally {
+    const logout = await fetch(base + '/auth/logout', { method: 'POST', headers: { Origin: origin, Cookie: cookie } })
+    assert.equal(logout.status, 200)
   }
 })

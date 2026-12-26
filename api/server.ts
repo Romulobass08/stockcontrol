@@ -1,3 +1,4 @@
+import { loadLocalDemo } from './demo-dataset.js'
 import { stockRouter } from './routes/stock.js'
 import { existsSync } from 'node:fs'
 import { createPool } from 'mysql2/promise'
@@ -49,7 +50,8 @@ const app = createApp(mysqlStore(pool), {
   origins: production ? [webOrigin] : [webOrigin, appOrigin],
   secureCookie: env.COOKIE_SECURE === 'true',
   registrationEnabled: !production,
-  stock: stockRouter(pool),
+  stock: stockRouter(pool, dbConfig.data.DB_PROFILE === 'local'),
+  checkDemo: dbConfig.data.DB_PROFILE === 'local' ? () => loadLocalDemo(pool) : undefined,
 })
 
 const server = app.listen(env.PORT, env.HOST, () => {

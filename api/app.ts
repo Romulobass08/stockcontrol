@@ -40,7 +40,7 @@ function readCookie(value: unknown) {
 }
 
 export function createApp(store: Store, config: {
-  secret: string; origins: string[]; secureCookie: boolean; bcryptCost?: number; registrationEnabled?: boolean; stock?: Router
+  secret: string; origins: string[]; secureCookie: boolean; bcryptCost?: number; registrationEnabled?: boolean; stock?: Router; checkDemo?: () => Promise<unknown>
 }) {
   const app = express()
   const cost = config.bcryptCost ?? 12
@@ -153,11 +153,15 @@ export function createApp(store: Store, config: {
 
   async function demoAccount() {
     const account = await store.findAccount(demoEmail)
-    return account?.ativo && account.papel === 'usuario' ? account : undefined
+    if (!account?.ativo || account.papel !== 'usuario') return
+    await config.checkDemo?.()
+    return account
   }
 
   app.get('/api/auth/demo', async (_req, res) => {
-    reply(res, 200, 'Disponibilidade da demonstração.', [{ disponivel: Boolean(await demoAccount()) }])
+    const account = await demoAccount()
+    if (config.checkDemo && !account) throw new HttpError(503, 'Identidade local da demonstração ainda indisponível.')
+    reply(res, 200, 'Disponibilidade da demonstração.', [{ disponivel: Boolean(account) }])
   })
 
   app.post('/api/auth/demo', allowedOrigin, authLimiter, async (_req, res) => {

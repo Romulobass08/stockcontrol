@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, type InputHTMLAttributes, type ReactNode } fr
 import { styled } from 'styled-components'
 
 export const Button = styled.button`
-  min-height: 46px;
+  min-height: 40px;
+  transition: background .16s ease;
   padding: 10px 18px;
   border: 1px solid transparent;
   border-radius: 9px;
@@ -65,7 +66,7 @@ const Dialog = styled.dialog`
   max-width: min(420px, calc(100% - 32px));
   color: ${({ theme }) => theme.ink};
   &::backdrop { background: #0C0C0FBB; }
-  background: #27272A;
+  background: ${({ theme }) => theme.surface};
   p { margin: 12px 0 20px; }
 `
 

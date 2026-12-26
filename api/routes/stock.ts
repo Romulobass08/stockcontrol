@@ -1,5 +1,6 @@
 import { demoEmail } from '../demo-account.js'
-import { demoCatalog, demoMovements, demoProducts, demoSummary } from '../demo-stock.js'
+import { demoDataset, loadLocalDemo } from '../demo-dataset.js'
+import { dashboard } from '../dashboard.js'
 import { Router, type RequestHandler } from 'express'
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { z } from 'zod'
@@ -22,11 +23,15 @@ const operator: RequestHandler = (_req, res, next) => {
   next()
 }
 
-export function stockRouter(pool: Pool) {
+export function stockRouter(pool: Pool, localDemo = false) {
   const router = Router()
   const demo = (res: Parameters<RequestHandler>[1]) => res.locals.user.email === demoEmail
+  const dataset = () => localDemo ? loadLocalDemo(pool) : Promise.resolve(demoDataset)
+  router.get('/estoque/visao-geral', async (_req, res) => {
+    reply(res, 200, 'Visão geral.', [await dashboard(pool, demo(res) ? await dataset() : undefined)])
+  })
   router.get('/estoque/painel', async (_req, res) => {
-    if (demo(res)) return reply(res, 200, 'Resumo do estoque.', [demoSummary])
+    if (demo(res)) return reply(res, 200, 'Resumo do estoque.', [(await dataset()).summary])
     const [[totals]] = await pool.query<RowDataPacket[]>(`
       SELECT COUNT(*) produtos, COALESCE(SUM(saldo),0) unidades,
         COALESCE(SUM(CASE WHEN saldo<=minimo THEN 1 ELSE 0 END),0) alertas,
@@ -35,7 +40,7 @@ export function stockRouter(pool: Pool) {
     reply(res, 200, 'Resumo do estoque.', [totals])
   })
   router.get('/estoque/catalogo', async (_req, res) => {
-    if (demo(res)) return reply(res, 200, 'Catálogo carregado.', [demoCatalog])
+    if (demo(res)) return reply(res, 200, 'Catálogo carregado.', [(await dataset()).catalog])
     const [categorias] = await pool.query<RowDataPacket[]>('SELECT id,nome FROM TblCategoria ORDER BY nome LIMIT 200')
     const [fornecedores] = await pool.query<RowDataPacket[]>('SELECT id,nome,contato FROM TblFornecedor ORDER BY nome LIMIT 200')
     reply(res, 200, 'Catálogo carregado.', [{ categorias, fornecedores }])
@@ -57,7 +62,7 @@ export function stockRouter(pool: Pool) {
     const offset = (data.pagina - 1) * 40
     if (demo(res)) {
       const term = data.busca.toLocaleLowerCase('pt-BR')
-      const matches = demoProducts.filter(item =>
+      const matches = (await dataset()).products.filter(item =>
         (item.nome.toLocaleLowerCase('pt-BR').includes(term) || item.sku.toLowerCase().includes(term)) &&
         (!data.categoria || data.categoria === item.categoriaId) &&
         (!data.fornecedor || data.fornecedor === item.fornecedorId) &&
@@ -100,7 +105,7 @@ export function stockRouter(pool: Pool) {
     const data = z.strictObject({ produto: id.optional(), pagina: pageInput }).parse(req.query)
     const offset = (data.pagina - 1) * 40
     if (demo(res)) {
-      const matches = demoMovements.filter(item => !data.produto || data.produto === item.produtoId)
+      const matches = (await dataset()).movements.filter(item => !data.produto || data.produto === item.produtoId)
       return reply(res, 200, 'Movimentações carregadas.', [{ movimentos: matches.slice(offset, offset + 40), temMais: matches.length > offset + 40 }])
     }
     const [rows] = await pool.execute<RowDataPacket[]>(`
@@ -111,7 +116,7 @@ export function stockRouter(pool: Pool) {
     reply(res, 200, 'Movimentações carregadas.', [{ movimentos: rows.slice(0, 40), temMais: rows.length > 40 }])
   })
   router.get('/estoque/relatorio.csv', async (_req, res) => {
-    const rows = demo(res) ? demoProducts : (await pool.query<RowDataPacket[]>(`
+    const rows = demo(res) ? (await dataset()).products : (await pool.query<RowDataPacket[]>(`
       SELECT sku,nome,saldo,minimo,custo FROM TblProduto WHERE ativo=TRUE ORDER BY id LIMIT 1001`))[0]
     if (rows.length > 1000) throw new HttpError(409, 'Relatório acima de mil registros. A exportação foi interrompida.')
     const csv = [['SKU','Produto','Saldo','Mínimo','Custo'].map(csvCell).join(',')]

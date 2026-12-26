@@ -1,3 +1,4 @@
+import { demoDataset } from '../api/demo-dataset.js'
 import { seedAccess, seedDiagnostic, seedFailure } from './seed-access.js'
 import { seedDemoIdentity } from './seed-demo-identity.js'
 import { existsSync } from 'node:fs'
@@ -31,6 +32,9 @@ async function seed() {
   stage = 'conexao_tls'
   const connection = await createConnection(databaseOptions(env.data))
   try {
+    stage = 'catalogo_demo_local'
+    // MySQL inicializa migrações apenas em volumes novos. Esta tabela local é aditiva.
+    await connection.query('CREATE TABLE IF NOT EXISTS TblDemoLocal (id TINYINT PRIMARY KEY, dados JSON NOT NULL)')
     stage = 'identidades'
     await connection.beginTransaction()
     for (const user of credentials) {
@@ -47,6 +51,8 @@ async function seed() {
     stage = 'catalogo'
     await seedStock(connection, users[1].email)
     await seedDemoIdentity(connection, 'usuario')
+    await connection.execute(`INSERT INTO TblDemoLocal (id,dados) VALUES (1,?)
+      ON DUPLICATE KEY UPDATE id=id`, [JSON.stringify(demoDataset)])
     await connection.commit()
     console.log('Seed local concluído. Consulte ACESSOS-TESTE.txt.')
   } catch (error) {

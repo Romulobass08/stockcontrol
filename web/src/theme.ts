@@ -1,15 +1,15 @@
 import { createGlobalStyle } from 'styled-components'
 
 export const theme = {
-  bg: '#18181B',
-  surface: '#27272A',
+  bg: '#111318',
+  surface: '#1E222B',
   ink: '#FAFAFA',
-  muted: '#C7C7CF',
-  line: '#3F3F46',
-  brand: '#E11D48',
-  hover: '#BE123C',
-  dark: '#202024',
-  accent: '#303036',
+  muted: '#AEB7C8',
+  line: '#343B4A',
+  brand: '#BE123C',
+  hover: '#A11337',
+  dark: '#171A21',
+  accent: '#242936',
   danger: '#FFD1D9',
   dangerBg: '#49252F',
   radius: '14px',

@@ -60,6 +60,11 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3004/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
     develop:
       watch:
         - action: sync
@@ -69,6 +74,11 @@ services:
           path: ./package-lock.json
   web:
     build: .
+    environment:
+      STOCKCONTROL_PROXY_TARGET: http://api:3004
+    depends_on:
+      api:
+        condition: service_healthy
     command: ["npm", "run", "dev:web", "--", "--host", "0.0.0.0"]
     ports:
       - "127.0.0.1:5177:5177"
