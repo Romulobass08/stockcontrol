@@ -2,7 +2,7 @@
 
 ## Demonstração pública
 
-Abra o [site publicado](https://stockcontrol-romulobass08.vercel.app/login) e escolha **Experimentar demonstração**. O botão cria uma sessão individual sem exigir cadastro ou senha. A demonstração oferece catálogo fictício separado do estoque operacional, com filtros, movimentos de exemplo e CSV em modo somente leitura.
+Abra a [demonstração pública](https://stockcontrol-romulobass08.vercel.app/demo). Explore 100 produtos, 10 categorias, 15 fornecedores e 300 movimentações fictícias. Simule uma movimentação pelo catálogo. A vitrine funciona inteiramente no navegador, sem consumir a API operacional. A [área particular](https://stockcontrol-romulobass08.vercel.app/login) exige sessão e não oferece cadastro.
 
 
 Controle de estoque com catálogo, categorias, fornecedores, entradas, expedições e inventário. A interface mostra saldo, custo total, alertas de mínimo, histórico e exportação CSV. Operadores registram movimentos. Usuários de consulta têm acesso somente à leitura.
@@ -29,15 +29,11 @@ Execute `npm test`, `npm run build`, `npm run build:web` e `npm run test:integra
 
 O backend Express usa sessões revogáveis herdadas do Starter e Zod na entrada. A API Express e o frontend React/Styled Components são compilados separadamente. A [publicação](docs/DEPLOYMENT.md) está preparada para planejamento, inspeção e verificação, sem ambiente remoto publicado. O [guia técnico](material-de-estudo/01-estoque.md) explica concorrência e integridade.
 
-## Primeiro acesso à demonstração
-
-O formulário é exibido enquanto o ambiente é preparado. A disponibilidade da demonstração é confirmada pela API, com até seis tentativas de leitura após falha temporária. Use **Tentar novamente** se a espera se esgotar. Nenhuma operação de estoque é reenviada pelo mecanismo de recuperação.
-
 ## Vitrine local ampliada
 
-Na demonstração, 100 produtos, dez categorias, 15 fornecedores e 300 movimentos formam um catálogo isolado. Entradas e saídas passam pela mesma função de cálculo de saldo da operação. O catálogo não grava essas simulações no estoque. O seed local grava esse catálogo fictício em `TblDemoLocal` no MySQL, separado das tabelas operacionais. A tabela é criada de forma aditiva, inclusive para volumes já inicializados. O seed preserva a identidade reservada, os acessos existentes e a data de referência da primeira carga. O endpoint de disponibilidade exige a identidade ativa e a carga local. No perfil TiDB, a demonstração continua usando o catálogo fictício do servidor.
+Na demonstração, 100 produtos, dez categorias, 15 fornecedores e 300 movimentos formam um catálogo isolado no navegador. Entradas, saídas e inventário simulados atualizam somente o cenário local.
 
-No Docker local, o Vite encaminha `/api` para o contêiner da API. O script de inicialização aguarda a saúde da API, executa o seed e verifica a disponibilidade da demonstração pela mesma porta usada pelo navegador.
+No Docker local, o Vite encaminha `/api` para o contêiner da API. O script de inicialização aguarda a saúde da API, executa o seed e verifica a página estática da demonstração pela mesma porta usada pelo navegador.
 
 A **Visão geral** consolida saldo ativo, custo, reposição e movimentos; o fluxo conta apenas entradas e saídas dos últimos 30 dias UTC. Na demonstração, o período termina na data de referência da carga. Em **Como funciona**, a simulação registra retiradas em memória no navegador e pode ser reiniciada a qualquer momento.
 

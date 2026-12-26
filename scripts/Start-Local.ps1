@@ -9,7 +9,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'A pilha StockControl nao iniciou.' }
     npm run seed
     if ($LASTEXITCODE -ne 0) { throw 'Seed local nao confirmado.' }
-    $demo = Invoke-RestMethod -Uri 'http://localhost:5177/api/auth/demo' -TimeoutSec 10
-    if (-not $demo.status -or -not $demo.resultado[0].disponivel) { throw 'Demo local nao confirmada pelo frontend.' }
+    $demo = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:5177/demo' -TimeoutSec 10
+    if ($demo.StatusCode -ne 200 -or $demo.Content -notmatch 'id="root"') { throw 'Demo local nao confirmada pelo frontend.' }
     Write-Host 'StockControl disponivel em http://localhost:5177'
 } finally { Pop-Location }
